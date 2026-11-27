@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember — a dashboard lit by a lantern</title>
+<!--
+  Ember — a dashboard lit by a lantern
+  Copyright (c) 2026 Ioann Serediuk. All rights reserved.
+  Instagram: @yannis.it · LinkedIn: ioannfullstack · GitHub: Ioann-dev
+  Licensed under the terms in LICENSE (free for personal & learning use with credit;
+  commercial use, resale or redistribution only with written permission).
+-->
+<style>
+  :root {
+    --flame: #ffb347;
+    --glow: rgb(255 150 60 / .35);
+    --reach: 190px;
+    --wall: #0b1416;
+    --bg: #0d0f10;
+    --ink: #e9e3da;
+    --muted: #6d7275;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: grid; place-items: center;
+    background: #050606; font-family: Inter, system-ui, sans-serif; color: var(--ink);
+  }
+  .ember {
+    --x: 70px; --y: 120px;
+    position: relative; width: min(960px, 96vw); height: min(620px, 92vh);
+    display: grid; grid-template-columns: 260px 1fr;
+    background: var(--bg); border-radius: 22px; overflow: hidden;
+    box-shadow: 0 40px 120px rgb(0 0 0 / .6);
+  }
+  /* brick wall, visible only where the lantern shines */
+  .ember-wall {
+    position: absolute; inset: 0 auto 0 0; width: 260px;
+    background:
+      linear-gradient(#0000 92%, rgb(0 0 0 / .55) 0) 0 0 / 100% 34px,
+      linear-gradient(90deg, #0000 96%, rgb(0 0 0 / .55) 0) 0 0 / 72px 68px,
+      linear-gradient(90deg, #0000 96%, rgb(0 0 0 / .55) 0) 36px 34px / 72px 68px,
+      linear-gradient(160deg, #6b3b22, #8a4e2c 40%, #5a2f1b);
+    mask: radial-gradient(var(--reach) at var(--x) var(--y), #000, transparent);
+    -webkit-mask: radial-gradient(var(--reach) at var(--x) var(--y), #000, transparent);
+  }
+  .ember-glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(260px at var(--x) var(--y), var(--glow), transparent 70%);
+  }
+  .rope { position: absolute; left: 70px; top: 0; width: 2px; background: linear-gradient(#b8893f, #6e5124); }
+  .lantern {
+    position: absolute; left: 70px; width: 34px; height: 56px; margin-left: -17px;
+    transform-origin: 50% -6px; filter: drop-shadow(0 0 18px var(--flame));
+  }
+  .lantern svg { width: 100%; height: 100%; overflow: visible; }
+  canvas.sparks { position: absolute; inset: 0; pointer-events: none; }
+
+  .ember-list {
+    position: relative; list-style: none; padding: 70px 0 0 110px;
+    display: flex; flex-direction: column; gap: 22px; z-index: 2;
+  }
+  .ember-list a {
+    --light: 0;
+    display: flex; align-items: center; gap: 10px; text-decoration: none;
+    font-size: 15px; letter-spacing: .01em;
+    color: color-mix(in srgb, var(--flame) calc(var(--light) * 100%), var(--muted));
+    text-shadow: 0 0 calc(var(--light) * 14px) var(--glow);
+    transition: color .2s;
+  }
+  .ember-list a[aria-current="page"]::after {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; margin-left: 8px;
+    background: var(--flame); box-shadow: 0 0 10px var(--flame);
+  }
+  .ember-view { position: relative; padding: 70px 56px; z-index: 2; }
+  .ember-view h1 { font-family: Georgia, serif; font-weight: 400; font-size: 54px; letter-spacing: -.02em; }
+  .ember-view p { color: #9aa0a3; margin-top: 10px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 34px; }
+  .card { background: #15191b; border: 1px solid #222a2d; border-radius: 14px; padding: 16px; }
+  .card b { display: block; font-size: 26px; margin-top: 6px; }
+  .card small { color: #7a8184; }
+  .view { display: none; animation: in .45s ease; }
+  .view.on { display: block; }
+  body { gap: 18px; align-content: center; padding: 20px 0; }
+  .getcode { display: flex; align-items: center; gap: 16px; color: #9aa0a3; font-size: 14px; flex-wrap: wrap; justify-content: center; }
+  .getcode button { font: 700 16px Inter, system-ui, sans-serif; color: #1a1208; background: var(--flame); border: 0; border-radius: 12px; padding: 14px 22px; min-height: 44px; cursor: pointer; }
+  .getcode b { color: var(--ink); }
+  @media (max-width: 700px) { .ember { grid-template-columns: 200px 1fr; } .ember-view { padding: 50px 22px; } .ember-view h1 { font-size: 38px; } .cards { grid-template-columns: 1fr; } }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
+</style>
+</head>
+<body>
+<nav class="ember">
+  <div class="ember-wall"></div>
+  <div class="ember-glow"></div>
+  <div class="rope"></div>
+  <div class="lantern">
+    <svg viewBox="0 0 34 56">
+      <path d="M11 6h12l3 6H8z" fill="#2a2016"/><circle cx="17" cy="3" r="3" fill="none" stroke="#b8893f" stroke-width="2"/>
+      <rect x="7" y="12" width="20" height="30" rx="4" fill="#ffcf7a" opacity=".9"/>
+      <rect x="7" y="12" width="20" height="30" rx="4" fill="none" stroke="#3b2c1a" stroke-width="3"/>
+      <path d="M17 18c4 6 3 12 0 15c-3-3-4-9 0-15z" fill="#fff6d9"/>
+      <path d="M9 42h16l-3 8H12z" fill="#2a2016"/>
+    </svg>
+  </div>
+  <canvas class="sparks"></canvas>
+
+  <ul class="ember-list">
+    <li><a href="#overview" aria-current="page">Overview</a></li>
+    <li><a href="#orders">Orders</a></li>
+    <li><a href="#clients">Clients</a></li>
+    <li><a href="#products">Products</a></li>
+    <li><a href="#reports">Reports</a></li>
+    <li><a href="#settings">Settings</a></li>
+  </ul>
+
+  <main class="ember-view">
+    <section class="view on" id="overview"><h1>Overview</h1><p>Sales are up <b style="color:var(--flame)">12%</b> this week.</p>
+      <div class="cards"><div class="card"><small>Revenue</small><b>€48.2k</b></div><div class="card"><small>Orders</small><b>312</b></div><div class="card"><small>Clients</small><b>1,208</b></div></div></section>
+    <section class="view" id="orders"><h1>Orders</h1><p>27 orders are waiting to ship.</p></section>
+    <section class="view" id="clients"><h1>Clients</h1><p>8 new clients this month.</p></section>
+    <section class="view" id="products"><h1>Products</h1><p>Your catalogue has 146 items.</p></section>
+    <section class="view" id="reports"><h1>Reports</h1><p>The weekly report is ready to send.</p></section>
+    <section class="view" id="settings"><h1>Settings</h1><p>Tune how the lantern behaves.</p></section>
+  </main>
+</nav>
+<div class="getcode">
+  <button id="copy">Copy the code</button>
+  <span>Pure HTML + CSS + JS · one file · by <b>@yannis.it</b></span>
+</div>
+
+<script>
+const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // clean copy, before any animation
+const root = document.querySelector('.ember');
+const lantern = document.querySelector('.lantern');
+const rope = document.querySelector('.rope');
+const links = [...document.querySelectorAll('.ember-list a')];
+const canvas = document.querySelector('.sparks');
+const ctx = canvas.getContext('2d');
+
+const K = 0.08, D = 0.22, SWAY = 0.9, RATE = 0.35;   // spring stiffness, damping, sway, sparks/frame
+let Y = 80, v = 0, tilt = 0, target = 80;
+let sparks = [];
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const rand = Math.random;
+
+const centerOf = el => {
+  const r = el.getBoundingClientRect(), p = root.getBoundingClientRect();
+  return r.top - p.top + r.height / 2;
+};
+// the lantern follows the hovered link, and rests on the active one
+let active = links[0];
+target = centerOf(active);
+links.forEach(l => {
+  l.addEventListener('mouseenter', () => target = centerOf(l));
+  l.addEventListener('mouseleave', () => target = centerOf(active));
+  l.addEventListener('click', e => {
+    e.preventDefault();
+    active.removeAttribute('aria-current'); active = l; l.setAttribute('aria-current', 'page');
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', '#' + s.id === l.getAttribute('href')));
+    target = centerOf(l);
+  });
+});
+
+function spark(y) {
+  return { x: 70 + (rand() - .5) * 10, y: y - 30, vx: (rand() - .5) * .4, vy: -.6 - rand() * .8, life: 1 };
+}
+
+function resize() { canvas.width = root.clientWidth; canvas.height = root.clientHeight; }
+addEventListener('resize', resize); resize();
+
+function frame() {
+  // the hook rides a spring, the lantern hangs off it and sways
+  v += (target - Y) * K - v * D;  Y += v;
+  tilt += (-v * SWAY - tilt) * 0.12;
+
+  rope.style.height = (Y - 28) + 'px';
+  lantern.style.top = (Y - 28) + 'px';
+  lantern.style.transform = `rotate(${tilt}deg)`;
+  root.style.setProperty('--y', Y + 'px');
+
+  // labels warm up near the flame
+  links.forEach(l => {
+    const d = Math.abs(centerOf(l) - Y);
+    l.style.setProperty('--light', clamp(1 - d / 140, 0, 1));
+  });
+
+  // embers drift up from the cap
+  if (rand() < RATE) sparks.push(spark(Y));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  sparks = sparks.filter(s => (s.life -= .012) > 0);
+  for (const s of sparks) {
+    s.x += s.vx; s.y += s.vy;
+    ctx.fillStyle = `rgba(255,${150 + 80 * s.life | 0},80,${s.life})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 1.6 * s.life + .4, 0, 7); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+// "Copy the code" — copies this whole file
+document.getElementById('copy').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(SRC); e.target.textContent = 'Copied ✓ — paste into index.html'; }
+  catch { e.target.textContent = 'Select & copy failed — try desktop'; }
+});
+</script>
+</body>
+</html>
